@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나만의 AI 챗봇</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f3f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .chat-container {
+      width: 100%;
+      max-width: 600px;
+      height: 85vh;
+      background: white;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 5px 25px #00000015;
+    }
+
+    header {
+      padding: 20px;
+      background: #202b45;
+      color: white;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    #messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .message {
+      padding: 12px 15px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      max-width: 85%;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .user {
+      background: #dce8ff;
+      margin-left: auto;
+    }
+
+    .ai {
+      background: #f0f1f5;
+      margin-right: auto;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+      padding: 15px;
+      border-top: 1px solid #eee;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+    }
+
+    button {
+      padding: 12px 18px;
+      background: #202b45;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="chat-container">
+    <header>나만의 AI 챗봇</header>
+
+    <div id="messages">
+      <div class="message ai">
+        안녕하세요! 무엇이든 물어보세요.
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input
+        id="userInput"
+        type="text"
+        placeholder="메시지를 입력하세요..."
+      >
+      <button id="sendButton" onclick="sendMessage()">전송</button>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById("userInput");
+    const messages = document.getElementById("messages");
+    const sendButton = document.getElementById("sendButton");
+
+    function addMessage(text, type) {
+      const div = document.createElement("div");
+      div.className = "message " + type;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage() {
+      const message = input.value.trim();
+
+      if (!message || sendButton.disabled) return;
+
+      addMessage(message, "user");
+      input.value = "";
+      sendButton.disabled = true;
+
+      const loading = addMessage("AI가 답변을 작성하고 있어요...", "ai");
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ message })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "서버 오류가 발생했습니다.");
+        }
+
+        loading.textContent = data.reply;
+      } catch (error) {
+        loading.textContent = "오류: " + error.message;
+      } finally {
+        sendButton.disabled = false;
+        input.focus();
+      }
+    }
+
+    input.addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>
